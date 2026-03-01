@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BCB - Consulta de Validez Serie B</title>
+    <style>
+        :root { --bcb-blue: #003366; --gold: #b3924e; --danger: #dc3545; --success: #28a745; --light-bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: var(--light-bg); margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 850px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); border-top: 10px solid var(--bcb-blue); }
+        
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { color: var(--bcb-blue); margin: 0; font-size: 24px; text-transform: uppercase; }
+        .header p { color: #666; font-style: italic; }
+
+        /* Buscador */
+        .search-container { background: #f9f9f9; padding: 20px; border-radius: 10px; border: 1px solid #eee; margin-bottom: 30px; }
+        .grid-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        select, input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        
+        button { width: 100%; padding: 15px; background: var(--bcb-blue); color: white; border: none; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #002244; }
+
+        /* Resultados */
+        #resultBox { margin-top: 20px; padding: 20px; border-radius: 8px; text-align: center; display: none; }
+        .invalid { background: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
+        .valid { background: #d4edda; color: #155724; border: 2px solid #c3e6cb; }
+
+        /* Tablas Visuales */
+        .table-section { margin-top: 40px; }
+        .table-section h3 { border-bottom: 2px solid var(--bcb-blue); padding-bottom: 10px; color: var(--bcb-blue); }
+        .tables-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background: #eee; font-weight: bold; }
+        .corte-header { font-weight: bold; text-align: center; padding: 5px; color: white; border-radius: 4px 4px 0 0; }
+        .bg-10 { background: #004085; } .bg-20 { background: #856404; } .bg-50 { background: #563d7c; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>BANCO CENTRAL DE BOLIVIA</h1>
+        <p>Comunicado CP9/2026 - Verificación de Series Inhabilitadas</p>
+    </div>
+
+    <div class="search-container">
+        <div class="grid-inputs">
+            <div>
+                <label>1. Elija el Corte:</label>
+                <select id="corteSelect">
+                    <option value="">Seleccione...</option>
+                    <option value="bs10">Bs10</option>
+                    <option value="bs20">Bs20</option>
+                    <option value="bs50">Bs50</option>
+                </select>
+            </div>
+            <div>
+                <label>2. Número de Serie:</label>
+                <input type="number" id="serialInput" placeholder="Ej: 70400005">
+            </div>
+        </div>
+        <button onclick="validar()">Consultar Validez</button>
+        
+        <div id="resultBox">
+            <strong id="statusTitle"></strong><br>
+            <span id="statusDesc"></span>
+        </div>
+    </div>
+
+    <div class="table-section">
+        <h3>Lista de Series Sin Valor Legal (Serie B)</h3>
+        <p style="font-size: 13px; color: #666;">Únicamente estos rangos han sido invalidados por el BCB[cite: 9, 16].</p>
+        
+        <div class="tables-grid">
+            <div>
+                <div class="corte-header bg-10">Corte Bs10</div>
+                <table id="t10"><thead><tr><th>DEL</th><th>AL</th></tr></thead><tbody></tbody></table>
+            </div>
+            <div>
+                <div class="corte-header bg-20">Corte Bs20</div>
+                <table id="t20"><thead><tr><th>DEL</th><th>AL</th></tr></thead><tbody></tbody></table>
+            </div>
+            <div>
+                <div class="corte-header bg-50">Corte Bs50</div>
+                <table id="t50"><thead><tr><th>DEL</th><th>AL</th></tr></thead><tbody></tbody></table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Datos cargados desde los documentos [cite: 17, 19, 23-53]
+    const data = {
+        bs10: [
+            [67250001, 67700000], [69050001, 69500000], [69500001, 69950000], [69950001, 70400000], 
+            [70400001, 70850000], [70850001, 71300000], [76310012, 85139995], [86400001, 86850000], 
+            [90900001, 91350000], [91800001, 92250000]
+        ],
+        bs20: [
+            [87280145, 91646549], [96650001, 97100000], [99800001, 100250000], [100250001, 100700000], 
+            [109250001, 109700000], [110600001, 111050000], [111050001, 111500000], [111950001, 112400000], 
+            [112400001, 112850000], [112850001, 113300000], [114200001, 114650000], [114650001, 115100000], 
+            [115100001, 115550000], [118700001, 119150000], [119150001, 119600000], [120500001, 120950000]
+        ],
+        bs50: [
+            [77100001, 77550000], [78000001, 78450000], [78900001, 96350000], [96350001, 96800000], 
+            [96800001, 97250000], [98150001, 98600000], [104900001, 105350000], [105350001, 105800000], 
+            [106700001, 107150000], [107600001, 108050000], [108050001, 108500000], [109400001, 109850000]
+        ]
+    };
+
+    // Función para llenar las tablas al cargar la página [cite: 17, 19, 20-53]
+    function init() {
+        ['10', '20', '50'].forEach(c => {
+            const tbody = document.querySelector(`#t${c} tbody`);
+            data[`bs${c}`].forEach(r => {
+                tbody.innerHTML += `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`;
+            });
+        });
+    }
+
+    function validar() {
+        const c = document.getElementById('corteSelect').value;
+        const s = document.getElementById('serialInput').value;
+        const box = document.getElementById('resultBox');
+        
+        if (!c || !s) { alert("Complete ambos campos"); return; }
+
+        const serial = parseInt(s);
+        const esInvalido = data[c].some(r => serial >= r[0] && serial <= r[1]);
+
+        box.style.display = "block";
+        if (esInvalido) {
+            box.className = "invalid";
+            document.getElementById('statusTitle').innerText = "❌ BILLETE INVALIDADO";
+            document.getElementById('statusDesc').innerText = "Este número de serie no tiene valor legal según el BCB[cite: 9].";
+        } else {
+            box.className = "valid";
+            document.getElementById('statusTitle').innerText = "✅ BILLETE VÁLIDO";
+            document.getElementById('statusDesc').innerText = "Este billete puede circular con total normalidad[cite: 8].";
+        }
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
